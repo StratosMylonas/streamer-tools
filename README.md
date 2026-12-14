@@ -4,6 +4,18 @@ Custom alerts, overlays and chat automation for a Greek Twitch + YouTube stream,
 [Streamer.bot](https://streamer.bot). Everything runs locally as OBS browser sources - no third-party
 alert service.
 
+![Alerts: gift bomb, new subscriber, raid, YouTube Super Chat](docs/images/alerts.png)
+
+| Chat (Twitch + YouTube) | Sub goal &amp; daily goals |
+|---|---|
+| ![Chat overlay](docs/images/chat.png) | ![Sub goal bar](docs/images/subgoal.png)<br><br>![Daily goals](docs/images/goals.png) |
+
+![Starting soon screen](docs/images/starting.png)
+
+*Screenshots from the overlays' built-in demo modes (`?demo=...`), shown on a dark background - in OBS they are transparent.*
+
+## How it fits together
+
 ```
 Twitch / YouTube / TipeeeStream
         |

@@ -5,6 +5,7 @@
 !/scripts/
 !/overlays/
 !/tts-server/
+!/docs/
 
 # Alert media (partly copyrighted music/clips) - file names are listed in each folder's README
 /overlays/alerts/donations/*

@@ -1,0 +1,111 @@
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+}
+
+#root {
+  --font: "Fredoka";
+  --weight: 700;
+  --title-size: 150px;
+  --spacing: 0.03em;
+  --color: #eceae6;
+  --arrow-color: #eceae6;
+  --arrow-speed: 1.4s;
+  --g1: #ff2a6d;
+  --g2: #05d9e8;
+  --shadow: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.5));
+
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+}
+
+/* ---------- title ---------- */
+
+#title .g {
+  font-family: var(--font), "Segoe UI", sans-serif;
+  font-weight: var(--weight);
+  font-size: var(--title-size);
+  line-height: 1;
+  letter-spacing: var(--spacing);
+  color: var(--color);
+  white-space: nowrap;
+  text-transform: uppercase;
+}
+
+/* ---------- arrows: outlined chevrons, a light runs through them ---------- */
+
+#arrows svg { display: block; overflow: visible; }
+.chev {
+  fill: var(--arrow-color);
+  fill-opacity: 0;
+  stroke: var(--arrow-color);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-opacity: 0.85;
+  animation: chev-run var(--arrow-speed) linear infinite;
+  animation-delay: calc(var(--i) * var(--arrow-speed) / var(--n));
+}
+@keyframes chev-run {
+  0%, 45%, 100% { fill-opacity: 0; }
+  12%           { fill-opacity: 0.95; }
+}
+
+/* ---------- appear / disappear (on the outer .part) ---------- */
+
+.part { opacity: 0; filter: var(--shadow); }
+.show .part, .live .part { opacity: 1; }
+.show #arrows { animation: glitch-in 0.7s steps(1) both; }
+.show #title  { animation: glitch-in 0.7s steps(1) 0.12s both; }
+.hide #arrows { animation: glitch-out 0.55s steps(1) 0.1s both; }
+.hide #title  { animation: glitch-out 0.55s steps(1) both; }
+
+@keyframes glitch-in {
+  0%   { opacity: 0; }
+  10%  { opacity: 1; transform: translateX(-14px) skewX(-8deg); }
+  18%  { opacity: 0; }
+  28%  { opacity: 1; transform: translateX(10px); }
+  36%  { opacity: 0.3; transform: none; }
+  48%  { opacity: 1; transform: translateX(-4px); }
+  60%  { opacity: 1; transform: none; }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes glitch-out {
+  0%   { opacity: 1; transform: none; }
+  15%  { opacity: 0.2; transform: translateX(8px); }
+  30%  { opacity: 1; transform: translateX(-12px) skewX(10deg); }
+  45%  { opacity: 0; }
+  60%  { opacity: 0.8; transform: translateX(6px); }
+  75%  { opacity: 0; }
+  100% { opacity: 0; transform: none; }
+}
+
+/* ---------- glitch bursts (on the inner .g): color split, jitter, slices ---------- */
+
+.show .g, .burst .g { animation: glitch 0.4s steps(1) both; }
+.show #title .g { animation-delay: 0.12s; }
+
+@keyframes glitch {
+  0%   { transform: none; clip-path: inset(0); filter: none; }
+  8%   { transform: translate(-7px, 1px); clip-path: inset(8% 0 62% 0);
+         filter: drop-shadow(5px 0 var(--g1)) drop-shadow(-5px 0 var(--g2)); }
+  16%  { transform: translate(6px, -1px); clip-path: inset(58% 0 12% 0);
+         filter: drop-shadow(-4px 0 var(--g1)) drop-shadow(4px 0 var(--g2)); }
+  24%  { transform: translate(-3px, 0); clip-path: inset(30% 0 38% 0); }
+  32%  { transform: translate(8px, 1px) skewX(-6deg); clip-path: inset(0 0 72% 0);
+         filter: drop-shadow(6px 0 var(--g1)) drop-shadow(-6px 0 var(--g2)); }
+  40%  { transform: translate(-5px, 0); clip-path: inset(72% 0 4% 0); }
+  50%  { transform: translate(2px, 0); clip-path: inset(0);
+         filter: drop-shadow(3px 0 var(--g1)) drop-shadow(-3px 0 var(--g2)); }
+  62%  { transform: translate(-1px, 0); clip-path: inset(44% 0 30% 0); }
+  72%  { transform: none; clip-path: inset(0);
+         filter: drop-shadow(2px 0 var(--g1)) drop-shadow(-2px 0 var(--g2)); }
+  100% { transform: none; clip-path: inset(0); filter: none; }
+}

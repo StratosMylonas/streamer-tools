@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Alert Tester</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 14px;
+      background: #18181b;
+      color: #eee;
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 14px;
+    }
+    h1 { font-size: 16px; margin: 0 0 10px; }
+    #status { padding: 6px 10px; border-radius: 6px; margin-bottom: 12px; background: #444; }
+    #status.ok { background: #1f6f43; }
+    #status.err { background: #8a2b2b; }
+    label { display: block; margin: 6px 0 2px; color: #aaa; font-size: 12px; }
+    input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 6px 8px;
+      background: #26262c;
+      border: 1px solid #3a3a44;
+      border-radius: 6px;
+      color: #fff;
+    }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+    button {
+      padding: 10px;
+      border: 0;
+      border-radius: 6px;
+      color: #fff;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button:hover { filter: brightness(1.15); }
+    button:active { transform: scale(0.97); }
+    button.all { grid-column: span 2; background: #555; }
+  </style>
+</head>
+<body>
+  <h1>Alert Tester</h1>
+  <div id="status">Connecting...</div>
+
+  <label>Username</label>
+  <input id="user" value="TestUser">
+  <div class="row">
+    <div><label>Viewers (raid)</label><input id="viewers" type="number" value="42"></div>
+    <div><label>Bits / gift amount</label><input id="amount" type="number" value="100"></div>
+  </div>
+  <div class="row">
+    <div><label>Months (resub)</label><input id="months" type="number" value="6"></div>
+    <div><label>Gift recipient</label><input id="recipient" value="LuckyViewer"></div>
+  </div>
+  <label>Message</label>
+  <input id="message" value="This is a test!">
+
+  <div class="buttons">
+    <button data-alert="follow" style="background:#9146FF">Follow</button>
+    <button data-alert="sub" style="background:#00a08c">Sub</button>
+    <button data-alert="resub" style="background:#00a08c">Resub</button>
+    <button data-alert="giftsub" style="background:#d9507f">Gift Sub</button>
+    <button data-alert="giftbomb" style="background:#d9507f">Gift Bomb</button>
+    <button data-alert="raid" style="background:#d93c3c">Raid</button>
+    <button data-alert="cheer" style="background:#c98f00">Cheer</button>
+    <button class="all" data-alert="all">Play all</button>
+  </div>
+
+  <script src="config.js"></script>
+  <script>
+    const ACTION_NAME = "Test Alert";
+    const ALL = ["follow", "sub", "resub", "giftsub", "giftbomb", "raid", "cheer"];
+
+    const params = new URLSearchParams(location.search);
+    const cfg = window.ALERT_CONFIG.websocket;
+    const host = params.get("host") || cfg.host;
+    const port = params.get("port") || cfg.port;
+    const password = params.get("password") || cfg.password;
+    const statusEl = document.getElementById("status");
+    let socket, ready = false;
+
+    function setStatus(text, cls = "") {
+      statusEl.textContent = text;
+      statusEl.className = cls;
+    }
+
+    async function sha256b64(text) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+      return btoa(String.fromCharCode(...new Uint8Array(buf)));
+    }
+
+    function connect() {
+      socket = new WebSocket(`ws://${host}:${port}${cfg.endpoint || "/"}`);
+
+      socket.onmessage = async (msg) => {
+        const p = JSON.parse(msg.data);
+        if (p.request === "Hello") {
+          if (p.authentication) {
+            if (!password) return setStatus("Streamer.bot needs a WebSocket password (config.js)", "err");
+            const secret = await sha256b64(password + p.authentication.salt);
+            const authentication = await sha256b64(secret + p.authentication.challenge);
+            socket.send(JSON.stringify({ request: "Authenticate", id: "auth", authentication }));
+          } else {
+            ready = true;
+            setStatus(`Connected to Streamer.bot (${host})`, "ok");
+          }
+        } else if (p.id === "auth") {
+          ready = p.status === "ok";
+          setStatus(ready ? `Connected to Streamer.bot (${host})` : "Wrong WebSocket password", ready ? "ok" : "err");
+        } else if (p.id && p.id.startsWith("test-")) {
+          if (p.status === "ok") setStatus(`Sent: ${p.id.slice(5)}`, "ok");
+          else setStatus(`Failed: ${p.error || "is there an action named \"" + ACTION_NAME + "\"?"}`, "err");
+        }
+      };
+
+      socket.onclose = () => {
+        ready = false;
+        setStatus(`Can't reach Streamer.bot at ${host}:${port} - is the WebSocket Server started? Retrying...`, "err");
+        setTimeout(connect, 3000);
+      };
+    }
+
+    function send(alert) {
+      if (!ready) return;
+      const v = (id) => document.getElementById(id).value;
+      socket.send(JSON.stringify({
+        request: "DoAction",
+        id: "test-" + alert,
+        action: { name: ACTION_NAME },
+        args: {
+          alert,
+          user: v("user"),
+          viewers: v("viewers"),
+          amount: v("amount"),
+          months: v("months"),
+          recipient: v("recipient"),
+          message: v("message"),
+          tier: "Tier 1",
+        },
+      }));
+    }
+
+    document.querySelectorAll("button[data-alert]").forEach((btn) => {
+      btn.onclick = () => {
+        const a = btn.dataset.alert;
+        if (a === "all") ALL.forEach((x, i) => setTimeout(() => send(x), i * 300));
+        else send(a);
+      };
+    });
+
+    connect();
+  </script>
+</body>
+</html>

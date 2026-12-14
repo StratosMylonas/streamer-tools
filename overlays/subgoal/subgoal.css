@@ -1,0 +1,271 @@
+html, body {
+  margin: 0;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+}
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#goal {
+  --c1: #7DD3FC;
+  --c2: #A78BFA;
+  --c3: #FF4FD8;
+  --accent: #FF4FD8;
+  --accent-glow: rgba(255, 79, 216, 0.6);
+  --p: 0;
+  --width: 820px;
+  --ease: cubic-bezier(.22, .8, .25, 1);
+
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--width);
+  padding: 20px 30px 30px;
+  font-family: var(--font, "Play"), "Segoe UI", sans-serif;
+  font-weight: var(--weight, 700);
+  color: #fff;
+  transform-origin: center;
+
+  background: linear-gradient(180deg, rgba(24, 12, 44, var(--box-alpha, 0.6)), rgba(10, 6, 24, var(--box-alpha, 0.6)));
+  border-radius: 16px;
+  box-shadow:
+    0 0 26px rgba(255, 79, 216, 0.14),
+    inset 0 0 34px rgba(255, 79, 216, 0.07);
+}
+/* Thin pink → purple → pink border, drawn as a vector rounded rectangle so every corner is an
+   exact, even curve. Its radius is the box radius minus half the stroke. */
+.frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  filter: drop-shadow(0 0 3px var(--accent-glow));
+}
+.frame rect {
+  x: 1px;
+  y: 1px;
+  width: calc(100% - 2px);
+  height: calc(100% - 2px);
+  rx: 15px;
+  ry: 15px;
+  fill: none;
+  stroke: url(#frame-grad);
+  stroke-width: 2px;
+  opacity: 0.9;
+}
+.frame .accent { stop-color: var(--accent); }
+
+/* ---------- header: star + label, count ---------- */
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 24px;
+}
+.title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
+.star {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  fill: rgba(255, 79, 216, 0.12);
+  stroke: var(--accent);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 4px var(--accent-glow));
+}
+.label {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 26px;
+  line-height: 1.2;
+  color: #EEE8FF;
+  text-shadow: 0 0 10px rgba(255, 255, 255, 0.22), 0 2px 4px rgba(0, 0, 0, 0.6);
+}
+.count {
+  flex: none;
+  white-space: nowrap;
+  font-size: 34px;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 4px var(--accent-glow), 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+.count .sep { margin: 0 10px; opacity: 0.75; }
+.count .cur { display: inline-block; }
+
+/* ---------- bar ---------- */
+
+.track {
+  position: relative;
+  height: 14px;
+  margin: 0 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.75), inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+
+/* The bar and the bolt use the same duration and easing, so they glide together. */
+.barwrap {
+  position: absolute;
+  inset: 0;
+  filter: drop-shadow(0 0 6px var(--c3-glow)) drop-shadow(0 0 2px var(--c2-glow));
+}
+.bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(var(--p) * 100%);
+  border-radius: 999px;
+  overflow: hidden;
+  transition: width 1.6s var(--ease);
+}
+.grad {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--c1), var(--c2) 50%, var(--c3));
+}
+/* Seamless loop: the light band moves exactly one tile (240px) per cycle. */
+.flow {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.45) 22%, rgba(255, 255, 255, 0) 44%);
+  background-size: 240px 100%;
+  background-repeat: repeat-x;
+  mix-blend-mode: overlay;
+  animation: flow 2.6s linear infinite;
+}
+@keyframes flow { from { background-position: 0 0; } to { background-position: 240px 0; } }
+.shine {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 1px;
+  height: 45%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0));
+}
+
+.ticks { position: absolute; inset: 0; pointer-events: none; }
+.ticks i {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+/* ---------- lightning bolt riding the end of the bar ---------- */
+
+.bolt {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--p) * 100%);
+  width: 40px;
+  height: 54px;
+  transform: translate(-50%, -50%);
+  transition: left 1.6s var(--ease);
+  pointer-events: none;
+  z-index: 2;
+}
+.bolt .halo {
+  position: absolute;
+  inset: -40%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 232, 110, 0.42) 0%, rgba(255, 215, 80, 0.12) 32%, rgba(255, 215, 80, 0) 60%);
+  animation: halo 2.4s ease-in-out infinite;
+}
+@keyframes halo {
+  0%, 100% { opacity: 0.55; transform: scale(0.88); }
+  50%      { opacity: 1;    transform: scale(1.08); }
+}
+.bolt .inner { position: absolute; inset: 0; }
+.bolt svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  animation: bolt-glow 2.4s ease-in-out infinite;
+}
+.bolt path {
+  fill: url(#bolt-fill);
+  stroke: #FFF7C2;
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+}
+@keyframes bolt-glow {
+  0%, 100% {
+    transform: translateY(0) rotate(-3deg);
+    filter: drop-shadow(0 0 2px #FFE14D) drop-shadow(0 0 6px rgba(255, 190, 40, 0.55));
+  }
+  50% {
+    transform: translateY(-2px) rotate(3deg);
+    filter: drop-shadow(0 0 4px #FFF3A0) drop-shadow(0 0 14px rgba(255, 200, 40, 0.95));
+  }
+}
+
+.sparks { position: absolute; left: 50%; top: 50%; }
+.sparks b {
+  position: absolute;
+  width: var(--s, 4px);
+  height: var(--s, 4px);
+  margin: calc(var(--s, 4px) / -2);
+  border-radius: 50%;
+  background: #FFF3A0;
+  box-shadow: 0 0 6px #FFD84A, 0 0 2px #fff;
+  animation: spark var(--t, 0.8s) ease-out forwards;
+}
+@keyframes spark {
+  0%   { transform: translate(0, 0) scale(1); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; }
+}
+
+/* ---------- new sub: count pop, bar flash, bolt zap ---------- */
+
+.bump .count .cur { animation: count-pop 0.6s cubic-bezier(.3, 1.8, .5, 1); }
+.bump .bar { animation: bar-flash 1s ease-out; }
+.bump .bolt .inner { animation: bolt-zap 0.8s cubic-bezier(.3, 1.7, .5, 1); }
+.bump .bolt .halo { animation: halo-zap 1s ease-out, halo 2.4s ease-in-out 1s infinite; }
+@keyframes count-pop { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
+@keyframes bar-flash { 0% { filter: brightness(1.8) saturate(1.2); } 100% { filter: none; } }
+@keyframes bolt-zap { 0% { transform: scale(1); } 35% { transform: scale(1.45); } 100% { transform: scale(1); } }
+@keyframes halo-zap { 0% { opacity: 1; transform: scale(1.7); } 100% { opacity: 0.55; transform: scale(0.88); } }
+
+/* ---------- goal reached ---------- */
+
+.done .count { color: #FFE58A; text-shadow: 0 0 5px rgba(255, 210, 90, 0.7), 0 2px 4px rgba(0, 0, 0, 0.5); }
+
+/* ---------- debug status ---------- */
+
+#status {
+  position: fixed;
+  left: 8px;
+  bottom: 8px;
+  font: 12px monospace;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.6);
+  padding: 3px 7px;
+  border-radius: 4px;
+  display: none;
+}
+#status.visible { display: block; }

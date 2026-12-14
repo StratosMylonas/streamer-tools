@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<title>Greek TTS preview</title>
+<style>
+  body { font-family: Segoe UI, sans-serif; background: #17141f; color: #eee; max-width: 760px; margin: 30px auto; padding: 0 16px; }
+  h1 { font-size: 22px; }
+  textarea { width: 100%; height: 70px; font-size: 16px; background: #241f31; color: #fff; border: 1px solid #443a5c; border-radius: 8px; padding: 10px; box-sizing: border-box; }
+  .row { display: flex; align-items: center; gap: 12px; margin: 10px 0; flex-wrap: wrap; }
+  .voice { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #241f31; border-radius: 8px; padding: 10px 14px; margin: 8px 0; }
+  .voice small { color: #a99bc7; display: block; }
+  button { background: #9146ff; color: #fff; border: 0; border-radius: 6px; padding: 8px 16px; font-size: 15px; cursor: pointer; }
+  button.stop { background: #555; }
+  .note { color: #a99bc7; font-size: 14px; }
+  .tag { font-size: 12px; padding: 2px 7px; border-radius: 10px; background: #3a3150; margin-left: 6px; }
+</style>
+</head>
+<body>
+<h1>Greek TTS preview</h1>
+<p class="note">Open this file in <b>Microsoft Edge</b> to also hear the natural Athina / Nestoras voices.</p>
+
+<textarea id="text">Ευχαριστώ πολύ για το donate! Είσαι φοβερός, να είσαι καλά!</textarea>
+<div class="row">
+  <label>Speed <input id="rate" type="range" min="0.5" max="1.6" step="0.1" value="1"> <span id="rateVal">1</span></label>
+  <label>Pitch <input id="pitch" type="range" min="0.5" max="1.5" step="0.1" value="1"> <span id="pitchVal">1</span></label>
+  <label><input id="all" type="checkbox"> show non-Greek voices</label>
+  <button class="stop" id="stop">Stop</button>
+</div>
+
+<div class="voice">
+  <div>Google Translate <span class="tag">used now in alerts</span><small>female · online · free</small></div>
+  <button id="google">▶ Play</button>
+</div>
+<div id="voices"></div>
+<p class="note" id="info"></p>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  let googleAudio = null;
+
+  function stopAll() {
+    speechSynthesis.cancel();
+    if (googleAudio) { googleAudio.pause(); googleAudio = null; }
+  }
+
+  function chunks(text, max = 190) {
+    const out = [];
+    let rest = text.trim();
+    while (rest.length > max) {
+      let cut = rest.lastIndexOf(" ", max);
+      if (cut < 1) cut = max;
+      out.push(rest.slice(0, cut));
+      rest = rest.slice(cut).trim();
+    }
+    if (rest) out.push(rest);
+    return out;
+  }
+
+  async function playGoogle() {
+    stopAll();
+    for (const part of chunks($("text").value)) {
+      const audio = new Audio("https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=el&q=" + encodeURIComponent(part));
+      audio.playbackRate = Number($("rate").value);
+      googleAudio = audio;
+      await new Promise((r) => { audio.onended = r; audio.onerror = r; audio.play().catch(r); });
+      if (googleAudio !== audio) return;
+    }
+  }
+
+  function speak(voice) {
+    stopAll();
+    const u = new SpeechSynthesisUtterance($("text").value);
+    u.voice = voice;
+    u.lang = voice.lang;
+    u.rate = Number($("rate").value);
+    u.pitch = Number($("pitch").value);
+    speechSynthesis.speak(u);
+  }
+
+  function describe(v) {
+    const natural = /natural|online|neural/i.test(v.name);
+    return `${v.lang} · ${v.localService ? "offline (installed in Windows)" : "online"}${natural ? " · natural" : ""}`;
+  }
+
+  function listVoices() {
+    const all = speechSynthesis.getVoices();
+    const shown = $("all").checked ? all : all.filter((v) => v.lang.toLowerCase().startsWith("el"));
+    const box = $("voices");
+    box.innerHTML = "";
+    for (const v of shown) {
+      const row = document.createElement("div");
+      row.className = "voice";
+      row.innerHTML = `<div>${v.name}<small>${describe(v)}</small></div>`;
+      const btn = document.createElement("button");
+      btn.textContent = "▶ Play";
+      btn.onclick = () => speak(v);
+      row.appendChild(btn);
+      box.appendChild(row);
+    }
+    const greek = all.filter((v) => v.lang.toLowerCase().startsWith("el")).length;
+    $("info").textContent = greek
+      ? `${greek} Greek voice(s) found in this browser.`
+      : "No Greek browser voices found. Open this page in Microsoft Edge, or add Greek speech in Windows Settings → Time & language → Speech.";
+  }
+
+  $("google").onclick = playGoogle;
+  $("stop").onclick = stopAll;
+  $("all").onchange = listVoices;
+  $("rate").oninput = () => ($("rateVal").textContent = $("rate").value);
+  $("pitch").oninput = () => ($("pitchVal").textContent = $("pitch").value);
+  speechSynthesis.onvoiceschanged = listVoices;
+  listVoices();
+</script>
+</body>
+</html>

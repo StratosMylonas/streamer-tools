@@ -1,0 +1,16 @@
+# Only the custom code is tracked. Streamer.bot itself, data/ (login tokens!), logs/ and backup/ stay local.
+/*
+!/.gitignore
+!/README.md
+!/scripts/
+!/overlays/
+!/tts-server/
+
+# Alert media (partly copyrighted music/clips) - file names are listed in each folder's README
+/overlays/alerts/donations/*
+!/overlays/alerts/donations/README.md
+/overlays/alerts/rewards/*
+!/overlays/alerts/rewards/README.md
+
+/tts-server/tts.log
+__pycache__/
